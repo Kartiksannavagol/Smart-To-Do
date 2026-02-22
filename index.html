@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Smart To-Do Manager</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-100 p-5">
+
+  <div class="max-w-xl mx-auto bg-white p-5 rounded shadow">
+    <h1 class="text-2xl font-bold text-center mb-4">Smart To-Do</h1>
+
+    <!-- Add Task -->
+    <input id="title" placeholder="Task name" class="border p-2 w-full mb-2 rounded">
+    <input id="category" placeholder="Category (Work/Personal)" class="border p-2 w-full mb-2 rounded">
+    <input id="date" type="date" class="border p-2 w-full mb-2 rounded">
+    
+    <button onclick="addTask()" 
+      class="bg-blue-500 text-white w-full p-2 rounded">
+      Add Task
+    </button>
+
+    <hr class="my-4">
+
+    <!-- Search -->
+    <input id="search" placeholder="Search..." 
+      oninput="getTasks()" 
+      class="border p-2 w-full mb-3 rounded">
+
+    <!-- Task List -->
+    <div id="tasks"></div>
+  </div>
+
+<script>
+const API = "http://localhost:3000/tasks";
+
+// Get all tasks
+async function getTasks() {
+  const res = await fetch(API);
+  let data = await res.json();
+
+  const searchText = document.getElementById("search").value.toLowerCase();
+  if (searchText) {
+    data = data.filter(task =>
+      task.title.toLowerCase().includes(searchText)
+    );
+  }
+
+  const taskDiv = document.getElementById("tasks");
+  taskDiv.innerHTML = "";
+
+  data.forEach(task => {
+    taskDiv.innerHTML += `
+      <div class="border p-2 mb-2 rounded flex justify-between">
+        <div>
+          <p class="${task.status === "Completed" ? "line-through" : ""}">
+            ${task.title}
+          </p>
+          <small>${task.category} | ${task.date}</small>
+        </div>
+
+        <div>
+          <button onclick="toggleTask(${task.id})"
+            class="bg-green-500 text-white px-2 rounded">
+            ✓
+          </button>
+
+          <button onclick="deleteTask(${task.id})"
+            class="bg-red-500 text-white px-2 rounded">
+            X
+          </button>
+        </div>
+      </div>
+    `;
+  });
+}
+
+// Add task
+async function addTask() {
+  const title = document.getElementById("title").value;
+  const category = document.getElementById("category").value;
+  const date = document.getElementById("date").value;
+
+  if (!title || !category || !date) {
+    alert("Fill all fields");
+    return;
+  }
+
+  await fetch(API, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      title: title,
+      category: category,
+      date: date,
+      status: "Pending"
+    })
+  });
+
+  getTasks();
+}
+
+// Toggle status
+async function toggleTask(id) {
+  await fetch(`${API}/${id}`, { method: "PUT" });
+  getTasks();
+}
+
+// Delete task
+async function deleteTask(id) {
+  await fetch(`${API}/${id}`, { method: "DELETE" });
+  getTasks();
+}
+
+getTasks();
+</script>
+
+</body>
+</html>
